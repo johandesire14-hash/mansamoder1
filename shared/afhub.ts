@@ -31,3 +31,33 @@ export type AfhubSnapshot = {
   checkedAt: string;
   resources: Record<AfhubTable, AfhubResource>;
 };
+
+// --- Canal utilisateurs Afhub (API interne signée, lecture seule) ---
+// Le navigateur Mansa ne parle jamais directement à Afhub. Seul le serveur
+// Mansa appelle l'API interne Afhub, avec une signature Ed25519, après avoir
+// vérifié le rôle administrateur local de l'opérateur connecté.
+export type AfhubClientStatus = "Actif" | "Suspendu";
+export type AfhubClientProfile = {
+  id: string;
+  name: string;
+  handle: string;
+  email: string;
+  joinedAt: string;
+  activityDate: string;
+  status: AfhubClientStatus;
+  role: string;
+  company: string;
+  location: string;
+  verified: boolean;
+  avatarUrl: string;
+};
+export type AfhubClientsPage = {
+  state: "visible" | "not_configured" | "unavailable";
+  message: string;
+  items: AfhubClientProfile[];
+  page: number;
+  pageSize: number;
+  total: number | null;
+  hasMore: boolean;
+  checkedAt: string;
+};

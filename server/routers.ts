@@ -9,6 +9,7 @@ import { sdk } from "./_core/sdk";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import { readAfhubSnapshot } from "./afhub";
+import { readAfhubClients } from "./afhubUsers";
 
 function secretsMatch(expected: string, received: string): boolean {
   const expectedBuffer = Buffer.from(expected);
@@ -23,6 +24,18 @@ export const appRouter = router({
   // administrator role resolved from the signed project session.
   afhub: router({
     snapshot: adminProcedure.query(() => readAfhubSnapshot()),
+    // Vrais profils clients Afhub, lus côté serveur via l'API interne signée.
+    // adminProcedure vérifie le rôle administrateur local Mansa à chaque appel.
+    // Aucune écriture n'existe sur cette procédure.
+    users: adminProcedure
+      .input(
+        z.object({
+          page: z.number().int().min(1).max(10000).default(1),
+          pageSize: z.number().int().min(1).max(100).default(25),
+          q: z.string().trim().max(120).default(""),
+        }),
+      )
+      .query(({ input }) => readAfhubClients(input)),
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
