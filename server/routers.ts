@@ -10,6 +10,7 @@ import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import { readAfhubSnapshot } from "./afhub";
 import { readAfhubClients } from "./afhubUsers";
+import { readAfhubPayments } from "./afhubPayments";
 
 function secretsMatch(expected: string, received: string): boolean {
   const expectedBuffer = Buffer.from(expected);
@@ -36,6 +37,20 @@ export const appRouter = router({
         }),
       )
       .query(({ input }) => readAfhubClients(input)),
+    // Vrais paiements Afhub, lus côté serveur via l'API interne signée
+    // (permission payments.read requise côté Afhub).
+    // adminProcedure vérifie le rôle administrateur local Mansa à chaque appel.
+    // Aucune écriture n'existe sur cette procédure.
+    payments: adminProcedure
+      .input(
+        z.object({
+          page: z.number().int().min(1).max(10000).default(1),
+          pageSize: z.number().int().min(1).max(100).default(25),
+          q: z.string().trim().max(120).default(""),
+          status: z.enum(["", "pending", "success", "failed"]).default(""),
+        }),
+      )
+      .query(({ input }) => readAfhubPayments(input)),
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

@@ -1,4 +1,5 @@
 import type {
+  AfhubPayment,
   AfhubResource,
   AfhubRow,
   AfhubState,
@@ -36,7 +37,7 @@ export function formatAfhubDate(
   }).format(date);
 }
 
-export function formatAfhubAmount(row: AfhubRow) {
+export function formatAfhubAmount(row: AfhubRow | AfhubPayment) {
   if (row.amount === null) return "Non fourni";
   const amount = new Intl.NumberFormat("fr-FR", {
     maximumFractionDigits: 6,
