@@ -1,23 +1,56 @@
 {
   "routes": [
-    { "path": "/", "title": "Mansa Hub — Modération" },
-    { "path": "/login", "title": "Connexion — Mansa Hub" },
-    { "path": "/dashboard", "title": "Dashboard de consultation — Mansa Hub" },
-    { "path": "/offers", "title": "Offres Afhub — Mansa Hub" },
-    { "path": "/communities", "title": "Communautés Afhub — Mansa Hub" },
-    { "path": "/users", "title": "Profils clients Afhub — Mansa Hub" },
-    { "path": "/payments", "title": "Paiements Afhub — Mansa Hub" },
-    { "path": "/businesses", "title": "Entreprises référencées — Mansa Hub" },
-    { "path": "/support", "title": "Messages privés Afhub — Mansa Hub" },
-    { "path": "/reports", "title": "Signalements — Source non raccordée" },
+    {
+      "path": "/",
+      "title": "Mansa Hub — Modération"
+    },
+    {
+      "path": "/login",
+      "title": "Connexion — Mansa Hub"
+    },
+    {
+      "path": "/dashboard",
+      "title": "Tableau de bord — Mansa Hub"
+    },
+    {
+      "path": "/offers",
+      "title": "Offres — Mansa Hub"
+    },
+    {
+      "path": "/communities",
+      "title": "Communautés — Mansa Hub"
+    },
+    {
+      "path": "/users",
+      "title": "Utilisateurs — Mansa Hub"
+    },
+    {
+      "path": "/payments",
+      "title": "Paiements — Mansa Hub"
+    },
+    {
+      "path": "/businesses",
+      "title": "Entreprises référencées — Mansa Hub"
+    },
+    {
+      "path": "/support",
+      "title": "Messages privés — Mansa Hub"
+    },
+    {
+      "path": "/reports",
+      "title": "Signalements — Mansa Hub"
+    },
     {
       "path": "/verifications",
-      "title": "Vérifications — Source non raccordée"
+      "title": "Vérifications — Mansa Hub"
     },
     {
       "path": "/activity",
-      "title": "Journal d’activité — Source non raccordée"
+      "title": "Journal d’activité — Mansa Hub"
     },
-    { "path": "/settings", "title": "Connexion et paramètres — Mansa Hub" }
+    {
+      "path": "/settings",
+      "title": "Paramètres — Mansa Hub"
+    }
   ]
 }

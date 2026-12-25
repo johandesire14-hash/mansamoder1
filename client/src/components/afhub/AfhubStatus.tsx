@@ -1,4 +1,4 @@
-import { AlertCircle, Database, Info, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Database, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AfhubResource } from "../../../../shared/afhub";
 import type { AfhubSnapshotQuery } from "@/hooks/useAfhubSnapshot";
@@ -6,79 +6,51 @@ import { formatAfhubDate, stateLabels } from "@/lib/afhub";
 
 export function SnapshotStatus({ query }: { query: AfhubSnapshotQuery }) {
   return (
-    <section
-      aria-label="État de consultation Afhub"
-      className="mt-4 rounded-2xl border border-[#dfe5e9] bg-white p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <Database
-            className="mt-0.5 size-5 shrink-0 text-[#228353]"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-sm font-semibold">
-              Source Afhub · accès public en lecture seule
-            </p>
-            {query.data ? (
-              <p className="mt-1 text-xs leading-5 text-[#637083]">
-                Dernière consultation reçue :{" "}
-                <time dateTime={query.data.checkedAt}>
-                  {formatAfhubDate(query.data.checkedAt, true)}
-                </time>
-              </p>
-            ) : (
-              <p className="mt-1 text-xs text-[#637083]">
-                Aucune consultation reçue pour le moment.
-              </p>
-            )}
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          className="rounded-xl"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-        >
-          <RefreshCw
-            className={`size-4 ${query.isFetching ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          {query.isFetching ? "Consultation…" : "Rafraîchir"}
-        </Button>
-      </div>
-      {query.isFetching && (
-        <p
-          role="status"
-          className="mt-3 flex items-center gap-2 text-sm text-[#637083]"
-        >
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          {query.data
-            ? "Actualisation en cours ; les dernières données reçues restent affichées."
-            : "Chargement des ressources Afhub…"}
-        </p>
-      )}
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p className="flex items-center gap-2 text-sm text-[#637083]" role="status">
+        <Database className="size-4 text-[#228353]" aria-hidden="true" />
+        {query.isFetching ? (
+          <>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Mise à jour…
+          </>
+        ) : query.data ? (
+          <>
+            Mis à jour{" "}
+            <time dateTime={query.data.checkedAt}>
+              {formatAfhubDate(query.data.checkedAt, true)}
+            </time>
+          </>
+        ) : (
+          "Données Afhub"
+        )}
+      </p>
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-xl"
+        onClick={() => void query.refetch()}
+        disabled={query.isFetching}
+      >
+        <RefreshCw
+          className={`size-4 ${query.isFetching ? "animate-spin" : ""}`}
+          aria-hidden="true"
+        />
+        Actualiser
+      </Button>
       {query.isError && (
         <div
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl bg-[#fff2ef] p-3 text-sm leading-6 text-[#9d382b]"
+          className="flex w-full items-start gap-2 rounded-xl bg-[#fff2ef] p-3 text-sm leading-6 text-[#9d382b]"
         >
           <AlertCircle className="mt-1 size-4 shrink-0" aria-hidden="true" />
           <p>
-            La consultation Afhub a échoué. Vérifiez que votre session Mansa
-            dispose toujours de l’accès administrateur, puis réessayez.
-            {query.data
-              ? " Les données affichées proviennent de la dernière consultation réussie, pas de cette tentative."
-              : " Aucune donnée ne peut être confirmée."}
+            La mise à jour a échoué. Vérifiez votre accès administrateur, puis
+            réessayez.
           </p>
         </div>
       )}
-      <p className="mt-3 text-xs leading-5 text-[#637083]">
-        Les comptes concernent uniquement les lignes reçues. Zéro ligne visible
-        ne signifie ni zéro ligne en base, ni qu’une politique RLS particulière
-        est prouvée.
-      </p>
-    </section>
+    </div>
   );
 }
 
@@ -106,53 +78,18 @@ export function ResourceCoverage({
   checkedAt: string;
 }) {
   return (
-    <section
-      aria-label={`Couverture de ${resource.table}`}
-      className="rounded-2xl bg-white p-5 shadow-sm"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <ResourceBadge resource={resource} />
-        <code className="text-xs text-[#637083]">Afhub / {resource.table}</code>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-[#465568]">
-        {resource.message}
-      </p>
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-xs text-[#637083]">
-            Lignes reçues dans cet aperçu
-          </dt>
-          <dd className="mt-1 font-semibold">
-            {resource.state === "unavailable" ||
-            resource.state === "not_configured"
-              ? "Non disponible"
-              : resource.rows.length}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#637083]">Compte visible communiqué</dt>
-          <dd className="mt-1 font-semibold">
-            {resource.visibleCount === null
-              ? "Non communiqué"
-              : resource.visibleCount}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#637083]">Consultation</dt>
-          <dd className="mt-1">
-            <time dateTime={checkedAt}>{formatAfhubDate(checkedAt, true)}</time>
-          </dd>
-        </div>
-      </dl>
-      <p
-        className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-xs leading-5 ${resource.truncated ? "bg-[#fff6e7] text-[#875814]" : "bg-[#f5f7f8] text-[#637083]"}`}
-      >
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {resource.truncated
-          ? "Aperçu limité : d’autres lignes accessibles peuvent exister. La recherche porte uniquement sur les lignes reçues."
-          : "La visibilité dépend de l’accès public. Cet aperçu ne prouve pas l’exhaustivité de la table ni ses règles d’accès."}
-      </p>
-    </section>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#637083]">
+      <ResourceBadge resource={resource} />
+      <span>
+        {resource.state === "unavailable" ||
+        resource.state === "not_configured"
+          ? "Données indisponibles"
+          : `${resource.rows.length} élément(s) affiché(s)`}
+      </span>
+      <time dateTime={checkedAt} className="text-xs">
+        {formatAfhubDate(checkedAt, true)}
+      </time>
+    </div>
   );
 }
 
@@ -160,7 +97,7 @@ export function ResourceEmpty({ resource }: { resource: AfhubResource }) {
   const empty =
     resource.state === "empty_or_restricted" || resource.state === "visible";
   const title = empty
-    ? "Aucune ligne visible avec cet accès"
+    ? "Aucun élément à afficher"
     : resource.state === "not_configured"
       ? "Connexion non configurée"
       : "Ressource indisponible";
@@ -170,7 +107,7 @@ export function ResourceEmpty({ resource }: { resource: AfhubResource }) {
       <h2 className="mt-4 text-lg font-semibold">{title}</h2>
       <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#637083]">
         {empty
-          ? "La table peut être vide ou son accès restreint. Aucune conclusion sur le nombre total de lignes ou une politique RLS particulière ne peut être tirée."
+          ? "Aucune donnée n’est actuellement visible ici."
           : resource.message}
       </p>
     </div>
@@ -184,8 +121,8 @@ export function NoSnapshot({ query }: { query: AfhubSnapshotQuery }) {
       className="rounded-2xl bg-white p-8 text-center text-sm leading-6 text-[#637083]"
     >
       {query.isFetching
-        ? "Les données apparaîtront après réception de la consultation."
-        : "Aucune donnée Afhub confirmée à afficher. Utilisez Rafraîchir pour relancer la consultation."}
+        ? "Chargement…"
+        : "Aucune donnée à afficher. Utilisez Actualiser pour réessayer."}
     </div>
   );
 }

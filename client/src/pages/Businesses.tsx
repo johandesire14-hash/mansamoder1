@@ -3,11 +3,7 @@ import { Link } from "wouter";
 import { Building2, Search } from "lucide-react";
 import MansaShell from "@/components/MansaShell";
 import { useAfhubSnapshot } from "@/hooks/useAfhubSnapshot";
-import {
-  NoSnapshot,
-  ResourceCoverage,
-  ResourceEmpty,
-} from "@/components/afhub/AfhubStatus";
+import { NoSnapshot, ResourceEmpty } from "@/components/afhub/AfhubStatus";
 import { AfhubRowsTable } from "@/components/afhub/AfhubResourcePage";
 import {
   businessLabel,
@@ -32,46 +28,26 @@ export default function Businesses() {
   );
   const selected =
     filtered.find(group => group.key === selectedKey) ?? filtered[0];
-  const unreferenced =
-    resource?.rows.filter(row => !row.companyId && !row.companyName).length ??
-    0;
 
   return (
     <MansaShell
       title="Entreprises référencées"
-      description="Regroupements dérivés uniquement des champs company_id et company_name des offres Afhub visibles. Ce n’est pas un annuaire exhaustif des entreprises Afhub."
+      description="Entreprises référencées dans les offres Afhub."
       query={query}
     >
       {resource && query.data ? (
         <>
-          <ResourceCoverage
-            resource={resource}
-            checkedAt={query.data.checkedAt}
-          />
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold tracking-tight">
-              Une vue dérivée des offres
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-[#637083]">
-              Les références avec identifiant sont regroupées par identifiant.
-              Sans identifiant, seul le nom source est utilisé, sans certitude
-              d’unicité. Aucun propriétaire, membre, statut d’entreprise, KYC ou
-              GMV n’est inféré.
+          {resource.rows.length > 0 && (
+            <p role="status" className="text-sm text-[#637083]">
+              {groups.length} entreprise(s) référencée(s) ·{" "}
+              {resource.rows.length} offre(s)
             </p>
-            {resource.rows.length > 0 && (
-              <p className="mt-3 text-sm font-medium">
-                {groups.length} groupe(s) référencé(s) dans{" "}
-                {resource.rows.length} offre(s) reçue(s) · {unreferenced}{" "}
-                offre(s) sans référence entreprise.
-              </p>
-            )}
-          </section>
+          )}
           {resource.rows.length === 0 ? (
             <ResourceEmpty resource={resource} />
           ) : groups.length === 0 ? (
             <div className="rounded-2xl bg-white p-8 text-center text-sm leading-6 text-[#637083]">
-              Aucune référence entreprise n’est fournie dans les offres reçues.
-              Cela ne signifie pas qu’Afhub ne contient aucune entreprise.
+              Aucune référence entreprise dans les offres affichées.
             </div>
           ) : (
             <>
@@ -82,19 +58,18 @@ export default function Businesses() {
                     aria-hidden="true"
                   />
                   <span className="sr-only">
-                    Rechercher une référence entreprise ou une offre visible
+                    Rechercher une entreprise ou une offre
                   </span>
                   <input
                     type="search"
                     value={search}
                     onChange={event => setSearch(event.target.value)}
-                    placeholder="Rechercher une référence ou une offre visible…"
+                    placeholder="Rechercher une entreprise ou une offre…"
                     className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                   />
                 </label>
                 <p role="status" className="mt-2 text-xs text-[#637083]">
-                  {filtered.length} résultat(s) sur {groups.length} groupe(s)
-                  dérivé(s) · recherche sur cet aperçu uniquement.
+                  {filtered.length} résultat(s)
                 </p>
               </section>
               {selected ? (
@@ -125,8 +100,7 @@ export default function Businesses() {
                                   "Identifiant entreprise non fourni"}
                               </span>
                               <span className="mt-2 block text-xs text-[#637083]">
-                                {group.offers.length} offre(s) visible(s)
-                                associée(s)
+                                {group.offers.length} offre(s)
                               </span>
                             </span>
                           </button>
@@ -145,8 +119,7 @@ export default function Businesses() {
                       {businessLabel(selected)}
                     </h2>
                     <p className="mb-5 mt-2 break-all text-sm text-[#637083]">
-                      company_id : {selected.companyId || "non fourni"} ·
-                      uniquement les offres reçues associées.
+                      Identifiant : {selected.companyId || "non fourni"}
                     </p>
                     <AfhubRowsTable table="offers" rows={selected.offers} />
                     <Link
@@ -162,8 +135,7 @@ export default function Businesses() {
                   role="status"
                   className="rounded-2xl bg-white p-8 text-center text-sm text-[#637083]"
                 >
-                  Aucune référence trouvée dans les offres reçues pour cette
-                  recherche.
+                  Aucune entreprise trouvée pour cette recherche.
                 </div>
               )}
             </>

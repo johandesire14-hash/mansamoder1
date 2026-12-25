@@ -11,27 +11,25 @@ export default function SettingsPage() {
   const { user } = useAuth();
   return (
     <MansaShell
-      title="Connexion et paramètres"
-      description="Informations de consultation du branchement Afhub et de la session opérateur Mansa. Aucun réglage Afhub ne peut être enregistré depuis cette interface."
+      title="Paramètres"
+      description="Connexion Afhub et session opérateur."
       query={query}
     >
       <div className="grid gap-5 xl:grid-cols-2">
         <section className="rounded-2xl bg-white p-6 shadow-sm">
           <Database className="size-6 text-[#228353]" aria-hidden="true" />
-          <h2 className="mt-4 text-lg font-bold">Branchement Afhub</h2>
+          <h2 className="mt-4 text-lg font-bold">Connexion Afhub</h2>
           <dl className="mt-5 space-y-4 text-sm">
             <div>
-              <dt className="text-xs text-[#637083]">
-                Origine fixe de la source
-              </dt>
+              <dt className="text-xs text-[#637083]">Source</dt>
               <dd className="mt-1 break-all font-medium">
                 {query.data?.source || AFHUB_ORIGIN}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[#637083]">Mode d’accès</dt>
+              <dt className="text-xs text-[#637083]">Accès</dt>
               <dd className="mt-1 font-medium">
-                Lecture seule · accès public
+                Consultation uniquement
                 {query.data && (
                   <code className="ml-2 text-xs text-[#637083]">
                     {query.data.mode}
@@ -40,71 +38,56 @@ export default function SettingsPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[#637083]">Transport</dt>
-              <dd className="mt-1 font-medium">
-                API Mansa · query tRPC afhub.snapshot · accès administrateur
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-[#637083]">État de consultation</dt>
+              <dt className="text-xs text-[#637083]">État</dt>
               <dd className="mt-1 font-medium">
                 {query.isError
-                  ? "Dernière tentative en échec"
+                  ? "Dernière mise à jour en échec"
                   : query.isFetching
-                    ? "Consultation en cours"
+                    ? "Mise à jour en cours"
                     : query.data
-                      ? "Snapshot reçu ; couverture par table ci-dessous"
-                      : "Aucun snapshot reçu"}
+                      ? "Données à jour"
+                      : "Aucune donnée reçue"}
               </dd>
             </div>
           </dl>
           <p className="mt-5 rounded-xl bg-[#f5f7f8] p-4 text-xs leading-6 text-[#637083]">
-            La clé publique est utilisée côté serveur et n’est pas transmise à
-            cette interface. Le client ne contacte pas directement Supabase et
-            ne propose aucune commande d’écriture.
+            Les clés restent côté serveur. Le navigateur ne contacte pas
+            directement Afhub.
           </p>
         </section>
         <section className="rounded-2xl bg-white p-6 shadow-sm">
           <UserRound className="size-6 text-[#228353]" aria-hidden="true" />
-          <h2 className="mt-4 text-lg font-bold">Session opérateur Mansa</h2>
+          <h2 className="mt-4 text-lg font-bold">Session opérateur</h2>
           <dl className="mt-5 space-y-4 text-sm">
-            <div>
-              <dt className="text-xs text-[#637083]">Identifiant opérateur</dt>
-              <dd className="mt-1 break-all font-medium">
-                {user?.id ?? "Non fourni"}
-              </dd>
-            </div>
             <div>
               <dt className="text-xs text-[#637083]">Nom</dt>
               <dd className="mt-1 font-medium">{user?.name || "Non fourni"}</dd>
             </div>
             <div>
-              <dt className="text-xs text-[#637083]">
-                Adresse e-mail de l’opérateur
-              </dt>
+              <dt className="text-xs text-[#637083]">E-mail</dt>
               <dd className="mt-1 break-all font-medium">
                 {user?.email || "Non fournie"}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[#637083]">
-                Rôle retourné par Mansa
-              </dt>
+              <dt className="text-xs text-[#637083]">Rôle</dt>
               <dd className="mt-1 font-medium">{user?.role || "Non fourni"}</dd>
             </div>
           </dl>
           <p className="mt-5 rounded-xl bg-[#edf7f1] p-4 text-xs leading-6 text-[#17683d]">
-            Les comptes opérateurs Mansa et les profils clients Afhub sont
-            distincts. Aucun profil Afhub n’est importé ou promu comme
-            opérateur. Le rôle client ne donne pas accès à Mansa.
+            Les opérateurs Mansa et les clients Afhub sont des comptes
+            distincts.
           </p>
         </section>
       </div>
+
       <section className="rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold">Couverture des ressources</h2>
-        <p className="mt-2 text-sm leading-6 text-[#637083]">
-          Chaque état reflète uniquement la dernière réponse de consultation
-          reçue, pas la totalité de la base.
+        <div className="flex items-center gap-3">
+          <LockKeyhole className="size-5 text-[#228353]" aria-hidden="true" />
+          <h2 className="text-lg font-bold">Diagnostic technique</h2>
+        </div>
+        <p className="mt-2 text-sm text-[#637083]">
+          Détail de la dernière consultation, par rubrique.
         </p>
         {query.data ? (
           <ul className="mt-4 divide-y divide-[#e5e9ed]">
@@ -123,9 +106,6 @@ export default function SettingsPage() {
                   </div>
                   <p className="mt-2 text-xs leading-6 text-[#637083]">
                     {resource.message}
-                    {resource.truncated
-                      ? " Aperçu limité : d’autres lignes accessibles peuvent exister."
-                      : ""}
                   </p>
                 </li>
               );
@@ -136,22 +116,10 @@ export default function SettingsPage() {
             <NoSnapshot query={query} />
           </div>
         )}
-      </section>
-      <section className="rounded-2xl bg-[#242729] p-6 text-white">
-        <div className="flex items-center gap-3">
-          <LockKeyhole className="size-5 text-[#85d5a9]" aria-hidden="true" />
-          <h2 className="text-lg font-bold">Limites de la connexion</h2>
-        </div>
-        <p className="mt-3 text-sm leading-7 text-white/80">
-          Une réponse vide peut signifier une table vide ou un accès restreint.
-          Elle ne prouve pas une politique RLS particulière. Les entreprises
-          sont uniquement des références issues des offres visibles.
-          Signalements, vérifications et audit n’ont pas de source raccordée.
-        </p>
-        <p className="mt-3 text-sm leading-7 text-white/80">
-          Aucune commission, règle de paiement, maintenance, autorisation ou
-          configuration Supabase ne peut être modifiée ici. Aucune action de
-          sauvegarde n’est proposée.
+        <p className="mt-4 text-xs leading-6 text-[#637083]">
+          Signalements, vérifications et journal d’activité n’ont pas de
+          source raccordée pour le moment. Aucune configuration ne peut être
+          modifiée depuis cette interface.
         </p>
       </section>
     </MansaShell>
