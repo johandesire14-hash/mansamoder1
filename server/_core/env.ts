@@ -11,4 +11,10 @@ export const ENV = {
   get isProduction() { return process.env.NODE_ENV === "production"; },
   get forgeApiUrl() { return process.env.MANUS_API_URL ?? ""; },
   get forgeApiKey() { return process.env.MANUS_API_KEY ?? ""; },
+  // Canal interne Afhub (lecture seule, côté serveur uniquement). La clé
+  // privée ne quitte jamais ce serveur et n'est jamais exposée au navigateur.
+  get afhubInternalBaseUrl() { return (process.env.AFHUB_INTERNAL_BASE_URL ?? "").trim().replace(/\/+$/, ""); },
+  get afhubInternalKeyId() { return (process.env.AFHUB_INTERNAL_KEY_ID ?? "").trim(); },
+  get afhubInternalPrivateKey() { return process.env.AFHUB_INTERNAL_PRIVATE_KEY ?? ""; },
+  get afhubInternalOperatorId() { return (process.env.AFHUB_INTERNAL_OPERATOR_ID ?? "").trim(); },
 };

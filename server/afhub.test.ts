@@ -506,11 +506,13 @@ describe("readAfhubSnapshot — counts, pagination and error states", () => {
 });
 
 describe("afhub.snapshot — Mansa administrator authorization through real tRPC callers", () => {
-  it("exposes one query and no Afhub mutation or client-selectable table procedure", () => {
+  it("exposes only read queries and no Afhub mutation or client-selectable table procedure", () => {
     const procedures = Object.entries(appRouter._def.procedures)
       .filter(([path]) => path.startsWith("afhub."));
-    expect(procedures.map(([path]) => path)).toEqual(["afhub.snapshot"]);
-    expect(procedures[0][1]).toHaveProperty("_def.type", "query");
+    expect(procedures.map(([path]) => path).sort()).toEqual(["afhub.snapshot", "afhub.users"]);
+    for (const [, procedure] of procedures) {
+      expect(procedure).toHaveProperty("_def.type", "query");
+    }
   });
 
   it.each([
@@ -522,6 +524,7 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
     vi.stubGlobal("fetch", fetcher);
     const caller = appRouter.createCaller(context(user));
     await expect(caller.afhub.snapshot()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.afhub.users({ page: 1, pageSize: 25, q: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
@@ -577,6 +580,52 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
     const caller = appRouter.createCaller(ctx);
     await expect(caller.auth.me()).resolves.toBeNull();
     await expect(caller.afhub.snapshot()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.afhub.users({ page: 1, pageSize: 25, q: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("allows a local admin to read Afhub client profiles through the signed internal channel", async () => {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    vi.stubEnv("AFHUB_INTERNAL_BASE_URL", "https://afhub.test");
+    vi.stubEnv("AFHUB_INTERNAL_KEY_ID", "mansa-moderation");
+    vi.stubEnv("AFHUB_INTERNAL_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }) as string);
+    vi.stubEnv("AFHUB_INTERNAL_OPERATOR_ID", "mansa-moderation-admin");
+    const fetcher = transport((_url, init) => {
+      expect(init?.method).toBe("GET");
+      const headers = new Headers(init?.headers as Record<string, string>);
+      expect(headers.get("x-internal-key-id")).toBe("mansa-moderation");
+      expect(headers.get("x-operator-id")).toBe("mansa-moderation-admin");
+      expect(headers.get("authorization")).toBeNull();
+      expect(headers.get("apikey")).toBeNull();
+      return jsonResponse({
+        items: [{
+          id: "11111111-2222-3333-4444-555555555555",
+          name: "Cliente Test",
+          handle: "@cliente.test",
+          email: "cliente@example.test",
+          joinedAt: "2025-01-01T00:00:00.000Z",
+          activityDate: "2025-01-02T00:00:00.000Z",
+          status: "Actif",
+          role: "Utilisateur",
+          company: "—",
+          location: "ML",
+          verified: true,
+          avatarUrl: "",
+        }],
+        page: 1,
+        pageSize: 25,
+        total: 1,
+        hasMore: false,
+      });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const caller = appRouter.createCaller(context(operator("admin")));
+    const result = await caller.afhub.users({ page: 1, pageSize: 25, q: "" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result.state).toBe("visible");
+    expect(result.items[0]?.email).toBe("cliente@example.test");
+    expect(JSON.stringify(result)).not.toContain("BEGIN PRIVATE KEY");
+    expect(publicKey).toBeDefined();
   });
 });
