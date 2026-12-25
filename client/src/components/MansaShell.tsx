@@ -77,21 +77,14 @@ function Navigation({ close }: { close?: () => void }) {
         ))}
       </nav>
       <div className="mt-auto pt-6">
-        <div className="rounded-2xl bg-[#242729] p-4 text-white">
-          <LockKeyhole className="size-5 text-[#85d5a9]" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold">Afhub · Lecture seule</p>
-          <p className="mt-2 text-xs leading-5 text-white/75">
-            Seules les lignes accessibles avec la connexion publique sont
-            consultables.
-          </p>
-          <Link
-            href="/settings"
-            onClick={close}
-            className="mt-3 inline-block text-xs font-semibold underline underline-offset-4"
-          >
-            Comprendre la connexion
-          </Link>
-        </div>
+        <Link
+          href="/settings"
+          onClick={close}
+          className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[#576477] hover:bg-[#f5f7f8]"
+        >
+          <LockKeyhole className="size-[18px] shrink-0" aria-hidden="true" />
+          Connexion Afhub
+        </Link>
       </div>
     </div>
   );
@@ -186,9 +179,11 @@ export default function MansaShell({
                 <h1 className="text-[28px] font-bold tracking-[-0.05em] text-[#111827] sm:text-[34px]">
                   {title}
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#637083]">
-                  {description}
-                </p>
+                {description && (
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#637083]">
+                    {description}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-sm">
@@ -229,15 +224,11 @@ export default function MansaShell({
               La déconnexion n’a pas pu être confirmée. Réessayez.
             </p>
           )}
-          <div className="mt-6 flex items-center gap-2 text-xs font-semibold text-[#17683d]">
-            <LockKeyhole className="size-3.5" aria-hidden="true" />
-            Consultation uniquement · aucune modification Afhub
-          </div>
           {query && <SnapshotStatus query={query} />}
           <div className="mt-6 space-y-5">{children}</div>
           <footer className="mt-8 flex flex-wrap justify-between gap-2 border-t border-[#dce2e7] pt-4 text-xs leading-5 text-[#637083]">
-            <span>Mansa : identités opérateurs · Afhub : données clients</span>
-            <span>La visibilité ne constitue pas un inventaire exhaustif.</span>
+            <span>Mansa Hub · Modération</span>
+            <span>Consultation uniquement</span>
           </footer>
         </main>
       </div>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search, X } from "lucide-react";
 import MansaShell from "@/components/MansaShell";
 import { useAfhubSnapshot } from "@/hooks/useAfhubSnapshot";
-import { NoSnapshot, ResourceCoverage, ResourceEmpty } from "./AfhubStatus";
+import { NoSnapshot, ResourceEmpty } from "./AfhubStatus";
 import {
   formatAfhubAmount,
   formatAfhubDate,
@@ -22,36 +22,31 @@ export const resourcePages: Record<
 > = {
   offers: {
     title: "Offres",
-    description:
-      "Consultez les offres Afhub visibles, leurs prix et leurs entreprises référencées. Aucun contenu ne peut être modifié ici.",
+    description: "Offres Afhub, prix et entreprises référencées.",
     nameHeading: "Offre",
     detailHeading: "Détail de l’offre",
   },
   communities: {
     title: "Communautés",
-    description:
-      "Explorez les communautés Afhub accessibles avec la connexion publique. Aucun nombre de membres n’est déduit de cet aperçu.",
+    description: "Communautés Afhub accessibles.",
     nameHeading: "Communauté",
     detailHeading: "Détail de la communauté",
   },
   profiles: {
     title: "Utilisateurs · profils Afhub",
-    description:
-      "Uniquement les profils clients Afhub visibles. Ces profils ne sont pas les comptes opérateurs Mansa ; aucun rôle, e-mail ou état KYC n’est déduit.",
+    description: "Profils clients Afhub visibles.",
     nameHeading: "Profil client",
     detailHeading: "Détail du profil Afhub",
   },
   payments: {
     title: "Paiements",
-    description:
-      "Uniquement les paiements Afhub visibles. Aucun revenu global ni total financier multidevise n’est calculé.",
+    description: "Paiements Afhub visibles.",
     nameHeading: "Paiement / référence",
     detailHeading: "Détail du paiement",
   },
   private_messages: {
     title: "Messages privés Afhub",
-    description:
-      "Consultation des messages privés accessibles avec cet accès. Il ne s’agit pas de tickets de support ; aucune réponse ni résolution n’est possible.",
+    description: "Messages privés Afhub accessibles.",
     nameHeading: "Message privé",
     detailHeading: "Détail du message privé",
   },
@@ -67,7 +62,7 @@ export function AfhubRowDetails({
   const fields: [string, string | null][] = [
     ["Identifiant", row.id],
     ["Nom / titre", row.name],
-    ["Statut source", row.status],
+    ["Statut", row.status],
     ["Date de création", formatAfhubDate(row.createdAt, true)],
     ["Date de mise à jour", formatAfhubDate(row.updatedAt, true)],
   ];
@@ -103,7 +98,7 @@ export function AfhubRowDetails({
         {rowLabel(row)}
       </h2>
       <p className="mt-2 text-xs text-[#17683d]">
-        Données source · consultation uniquement
+        Consultation uniquement
       </p>
       <dl className="mt-5 space-y-4">
         {fields.map(([label, value]) => (
@@ -116,15 +111,11 @@ export function AfhubRowDetails({
         ))}
       </dl>
       <div className="mt-5 border-t border-[#e5e9ed] pt-4">
-        <h3 className="text-xs text-[#637083]">Description / contenu fourni</h3>
+        <h3 className="text-xs text-[#637083]">Description</h3>
         <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#465568]">
-          {row.description || "Aucune description fournie par la source."}
+          {row.description || "Aucune description fournie."}
         </p>
       </div>
-      <p className="mt-5 rounded-xl bg-[#f5f7f8] p-3 text-xs leading-5 text-[#637083]">
-        Un champ non fourni reste inconnu. Les statuts sont reproduits tels que
-        reçus ; aucune permission ou vérification n’en est déduite.
-      </p>
     </aside>
   );
 }
@@ -159,7 +150,7 @@ export function AfhubRowsTable({
               </th>
             )}
             <th scope="col" className="px-4 py-3 font-medium">
-              Statut source
+              Statut
             </th>
             {withAmount && (
               <th scope="col" className="px-4 py-3 font-medium">
@@ -247,14 +238,10 @@ export default function AfhubResourcePage({ table }: { table: AfhubTable }) {
     <MansaShell title={page.title} description={page.description} query={query}>
       {resource && query.data ? (
         <>
-          <ResourceCoverage
-            resource={resource}
-            checkedAt={query.data.checkedAt}
-          />
           {resource.rows.length > 0 ? (
             <>
               <section
-                aria-label="Rechercher dans les lignes reçues"
+                aria-label="Rechercher"
                 className="rounded-2xl bg-white p-4 shadow-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -284,15 +271,10 @@ export default function AfhubResourcePage({ table }: { table: AfhubTable }) {
                       </button>
                     )}
                   </label>
-                  <p role="status" className="text-xs text-[#637083]">
-                    {rows.length} résultat(s) sur {resource.rows.length}{" "}
-                    ligne(s) reçue(s)
+                <p role="status" className="text-xs text-[#637083]">
+                    {rows.length} résultat(s)
                   </p>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-[#637083]">
-                  Recherche locale sur cet aperçu uniquement. Sélectionnez un
-                  nom pour lire les champs disponibles.
-                </p>
               </section>
               {rows.length ? (
                 <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
@@ -311,8 +293,7 @@ export default function AfhubResourcePage({ table }: { table: AfhubTable }) {
                   role="status"
                   className="rounded-2xl bg-white p-8 text-center text-sm text-[#637083]"
                 >
-                  Aucun résultat dans les lignes reçues pour cette recherche.
-                  Cela ne concerne pas la totalité de la base.
+                  Aucun résultat pour cette recherche.
                 </div>
               )}
             </>

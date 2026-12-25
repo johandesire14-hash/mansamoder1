@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
-  Loader2,
   RefreshCw,
   Search,
   X,
@@ -93,7 +92,7 @@ function ProfileDetails({ profile }: { profile: AfhubClientProfile }) {
         </div>
       </div>
       <p className="mt-3 text-xs font-medium text-[#17683d]">
-        Profil client Afhub · consultation uniquement
+        Consultation uniquement
       </p>
       <dl className="mt-5 space-y-4">
         {fields.map(([label, value]) => (
@@ -105,11 +104,6 @@ function ProfileDetails({ profile }: { profile: AfhubClientProfile }) {
           </div>
         ))}
       </dl>
-      <p className="mt-5 rounded-xl bg-[#f5f7f8] p-3 text-xs leading-5 text-[#637083]">
-        Ce profil est un compte client Afhub. Il ne donne aucun accès
-        opérateur Mansa. Aucune action de modification n’est disponible sur
-        cet écran.
-      </p>
     </aside>
   );
 }
@@ -156,21 +150,20 @@ export default function Users() {
 
   return (
     <MansaShell
-      title="Utilisateurs · profils clients Afhub"
-      description="Vrais profils clients Afhub, lus depuis le serveur Afhub via le canal interne sécurisé. Lecture seule : aucun compte ne peut être modifié, suspendu ou supprimé ici. Ces clients ne sont pas les opérateurs Mansa."
+      title="Utilisateurs"
+      description="Profils clients Afhub."
     >
       {!isAdmin ? (
         <div
           role="status"
           className="rounded-2xl bg-white p-8 text-center text-sm leading-6 text-[#637083]"
         >
-          Seuls les opérateurs Mansa disposant du rôle administrateur local
-          peuvent consulter les profils clients Afhub.
+          Accès réservé aux administrateurs.
         </div>
       ) : (
         <>
           <section
-            aria-label="État du canal utilisateurs Afhub"
+            aria-label="Profils clients Afhub"
             className="rounded-2xl bg-white p-5 shadow-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -181,12 +174,12 @@ export default function Users() {
                 />
                 <div>
                   <p className="text-sm font-semibold">
-                    Canal interne Afhub · lecture seule, côté serveur
+                    Profils clients Afhub
                   </p>
                   <p className="mt-1 text-xs leading-5 text-[#637083]">
                     {data
-                      ? `Dernière lecture serveur : ${formatAfhubDate(data.checkedAt, true)}`
-                      : "Aucune lecture serveur reçue pour le moment."}
+                      ? `Mis à jour ${formatAfhubDate(data.checkedAt, true)}`
+                      : "Chargement…"}
                   </p>
                 </div>
               </div>
@@ -204,37 +197,22 @@ export default function Users() {
               </Button>
             </div>
             {data && (
-              <p className="mt-3 text-sm leading-6 text-[#465568]">
-                {data.message}
-              </p>
+              <p className="mt-3 text-sm text-[#637083]">{data.message}</p>
             )}
             {query.isError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl bg-[#fff2ef] p-3 text-sm leading-6 text-[#9d382b]"
+                className="mt-3 flex items-start gap-2 rounded-xl bg-[#fff2ef] p-3 text-sm text-[#9d382b]"
               >
                 <AlertCircle
                   className="mt-1 size-4 shrink-0"
                   aria-hidden="true"
                 />
                 <p>
-                  La lecture des profils a échoué. Vérifiez que votre session
-                  Mansa dispose toujours de l’accès administrateur, puis
-                  réessayez.
+                  La lecture a échoué. Vérifiez votre accès administrateur,
+                  puis réessayez.
                 </p>
               </div>
-            )}
-            {query.isFetching && (
-              <p
-                role="status"
-                className="mt-3 flex items-center gap-2 text-sm text-[#637083]"
-              >
-                <Loader2
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
-                Lecture des profils clients Afhub…
-              </p>
             )}
           </section>
 
@@ -250,14 +228,13 @@ export default function Users() {
                   : "Profils indisponibles pour le moment"}
               </h2>
               <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#637083]">
-                {data.message} Aucune donnée fictive n’est affichée à la
-                place.
+                {data.message}
               </p>
             </div>
           ) : data ? (
             <>
               <section
-                aria-label="Rechercher un profil client Afhub"
+                aria-label="Rechercher un profil"
                 className="rounded-2xl bg-white p-4 shadow-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -267,8 +244,7 @@ export default function Users() {
                       aria-hidden="true"
                     />
                     <span className="sr-only">
-                      Rechercher un client Afhub par nom, pseudo, e-mail ou
-                      identifiant
+                      Rechercher par nom, pseudo, e-mail ou identifiant
                     </span>
                     <input
                       type="search"
@@ -290,14 +266,10 @@ export default function Users() {
                   </label>
                   <p role="status" className="text-xs text-[#637083]">
                     {total !== null
-                      ? `${total} profil(s) client(s) au total`
+                      ? `${total} profil(s)`
                       : `${items.length} profil(s) sur cette page`}
                   </p>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-[#637083]">
-                  La recherche est effectuée côté serveur Afhub, sur les
-                  vrais comptes clients.
-                </p>
               </section>
 
               {items.length ? (
@@ -306,12 +278,12 @@ export default function Users() {
                     <div className="overflow-x-auto rounded-xl border border-[#e5e9ed]">
                       <table className="w-full min-w-[640px] text-left text-sm">
                         <caption className="sr-only">
-                          Profils clients Afhub reçus du serveur Afhub
+                          Profils clients Afhub
                         </caption>
                         <thead className="bg-[#f5f7f8] text-xs text-[#637083]">
                           <tr>
                             <th scope="col" className="px-4 py-3 font-medium">
-                              Client Afhub
+                              Client
                             </th>
                             <th scope="col" className="px-4 py-3 font-medium">
                               Type
@@ -389,14 +361,14 @@ export default function Users() {
                     </div>
 
                     <nav
-                      aria-label="Pagination des profils clients Afhub"
+                      aria-label="Pagination"
                       className="mt-4 flex flex-wrap items-center justify-between gap-3"
                     >
                       <p role="status" className="text-xs text-[#637083]">
                         Page {page}
                         {pageCount !== null ? ` sur ${pageCount}` : ""}
                         {total !== null
-                          ? ` · ${total} profil(s) au total`
+                          ? ` · ${total} profil(s)`
                           : ""}
                       </p>
                       <div className="flex items-center gap-2">
@@ -428,7 +400,7 @@ export default function Users() {
                   role="status"
                   className="rounded-2xl bg-white p-8 text-center text-sm text-[#637083]"
                 >
-                  Aucun profil client Afhub ne correspond à cette recherche.
+                  Aucun profil pour cette recherche.
                 </div>
               )}
             </>
@@ -437,8 +409,7 @@ export default function Users() {
               role="status"
               className="rounded-2xl bg-white p-8 text-center text-sm text-[#637083]"
             >
-              Les profils clients Afhub apparaîtront après la première lecture
-              serveur.
+              Chargement des profils…
             </div>
           )}
         </>
