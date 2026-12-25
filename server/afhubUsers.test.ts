@@ -138,4 +138,20 @@ describe("client interne Afhub (lecture seule)", () => {
     expect(result.message).not.toContain("détail à ne pas afficher");
     expect(result.items).toEqual([]);
   });
+
+  it("accepte une clé privée PEM stockée sur une seule ligne par le formulaire de secrets", async () => {
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;
+    // Format réel du formulaire : marqueurs intacts, corps base64 sur une ligne.
+    process.env.AFHUB_INTERNAL_PRIVATE_KEY = pem.replace(/\n/g, "");
+    let signed = false;
+    const fetcher = vi.fn(async (input: unknown, init?: RequestInit) => {
+      signed = verifySignature(input, init);
+      return fakeResponse(200, { items: [], page: 1, pageSize: 25, total: 0, hasMore: false });
+    });
+
+    const result = await readAfhubClients({ page: 1, pageSize: 25, fetcher: fetcher as typeof fetch });
+
+    expect(result.state).toBe("visible");
+    expect(signed).toBe(true);
+  });
 });

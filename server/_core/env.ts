@@ -1,4 +1,17 @@
 // Platform values are read at use time. See the Webdev service/authentication skills.
+// Les formulaires de secrets peuvent stocker le PEM sur une seule ligne ;
+// createPrivateKey exige des sauts de ligne tous les 64 caractères.
+function normalizePemPrivateKey(value: string): string {
+  // Retire les espaces internes éventuels des marqueurs et le corps entier,
+  // puis reconstruit un PEM multiligne standard.
+  const compact = value.replace(/\s+/g, "");
+  const match = compact.match(/-----BEGINPRIVATEKEY-----([A-Za-z0-9+/=]+)-----ENDPRIVATEKEY-----/);
+  if (!match) return value;
+  const body = match[1];
+  const wrapped = body.match(/.{1,64}/g)?.join("\n") ?? body;
+  return `-----BEGIN PRIVATE KEY-----\n${wrapped}\n-----END PRIVATE KEY-----`;
+}
+
 export const ENV = {
   get appId() { return process.env.MANUS_PROJECT_ID ?? ""; },
   get cookieSecret() { return process.env.MANUS_JWT_SECRET ?? ""; },
@@ -15,6 +28,6 @@ export const ENV = {
   // privée ne quitte jamais ce serveur et n'est jamais exposée au navigateur.
   get afhubInternalBaseUrl() { return (process.env.AFHUB_INTERNAL_BASE_URL ?? "").trim().replace(/\/+$/, ""); },
   get afhubInternalKeyId() { return (process.env.AFHUB_INTERNAL_KEY_ID ?? "").trim(); },
-  get afhubInternalPrivateKey() { return process.env.AFHUB_INTERNAL_PRIVATE_KEY ?? ""; },
+  get afhubInternalPrivateKey() { return normalizePemPrivateKey(process.env.AFHUB_INTERNAL_PRIVATE_KEY ?? ""); },
   get afhubInternalOperatorId() { return (process.env.AFHUB_INTERNAL_OPERATOR_ID ?? "").trim(); },
 };
