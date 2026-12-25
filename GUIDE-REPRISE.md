@@ -56,6 +56,8 @@ La rubrique Utilisateurs lit les vrais profils clients Afhub via l'API interne s
 
 Côté Afhub, la configuration symétrique requise est : `AFHUB_INTERNAL_PUBLIC_KEYS` (clé publique Mansa associée à l'identifiant ci-dessus) et une entrée `mansa-moderation-admin` active dans `MANSA_STAFF_REGISTRY` avec la seule permission `users.read`. Aucune permission d'écriture (`users.manage`) n'est accordée pour cette étape.
 
+**État (2026-12-25)** : les quatre secrets `AFHUB_INTERNAL_*` sont configurés côté Mansa et la configuration symétrique est appliquée côté Afhub. Le test signé réel en lecture seule a réussi : 6 vrais profils clients Afhub lus (pagination page 1/page 2, recherche serveur), refus `403` pour un opérateur inconnu, `401` sans signature et `409` en rejeu de nonce. La clé privée peut être stockée sur une seule ligne par le formulaire de secrets : `server/_core/env.ts` la normalise automatiquement en PEM multiligne. Aucun compte client n'a été modifié, suspendu ni supprimé pendant ces tests.
+
 ### Variables fournies automatiquement par Manus
 
 | Variable | Utilité |
@@ -116,4 +118,4 @@ Côté Afhub, la configuration symétrique requise est : `AFHUB_INTERNAL_PUBLIC_
 5. Pousser chaque modification terminée sur GitHub (`main`), pour que le travail survive à tout changement d'agent ou de compte Manus.
 - Branchement Afhub en **lecture seule** : les écrans Dashboard, Paiements, Entreprises, Communautés et Offres affichent les vraies données Supabase partagées (commit `00dfc9e`).
 - **Rubrique Utilisateurs branchée sur les vrais profils clients Afhub** : recherche serveur, pagination et consultation du détail, via l'API interne signée Afhub appelée uniquement depuis le serveur Mansa, après vérification du rôle administrateur local. Aucune donnée fictive. Aucune action de modification, suspension ou suppression n'existe sur cette rubrique. Tests verts, dont la vérification de la signature et des refus d'accès.
-- **Configuration du canal interne à finaliser dans les environnements** : saisir les quatre secrets `AFHUB_INTERNAL_*` côté Mansa, et côté Afhub la clé publique correspondante plus l'opérateur `mansa-moderation-admin` (`users.read`). Tant que ce n'est pas fait, la rubrique Utilisateurs affiche un message « canal non configuré » et aucune donnée fictive.
+- **Canal interne configuré et validé en réel (2026-12-25)** : les quatre secrets `AFHUB_INTERNAL_*` sont saisis côté Mansa, la clé publique et l'opérateur `mansa-moderation-admin` (`users.read` uniquement) sont enregistrés côté Afhub. Lecture réelle vérifiée : 6 profils clients, pagination et recherche serveur fonctionnelles, refus sans signature / opérateur inconnu / rejeu. Si le canal n'est pas configuré dans un nouvel environnement, la rubrique affiche « canal non configuré » et aucune donnée fictive.
