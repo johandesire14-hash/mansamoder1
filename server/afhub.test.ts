@@ -509,7 +509,7 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
   it("exposes only read queries and no Afhub mutation or client-selectable table procedure", () => {
     const procedures = Object.entries(appRouter._def.procedures)
       .filter(([path]) => path.startsWith("afhub."));
-    expect(procedures.map(([path]) => path).sort()).toEqual(["afhub.snapshot", "afhub.users"]);
+    expect(procedures.map(([path]) => path).sort()).toEqual(["afhub.payments", "afhub.snapshot", "afhub.users"]);
     for (const [, procedure] of procedures) {
       expect(procedure).toHaveProperty("_def.type", "query");
     }
@@ -525,6 +525,7 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
     const caller = appRouter.createCaller(context(user));
     await expect(caller.afhub.snapshot()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.afhub.users({ page: 1, pageSize: 25, q: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.afhub.payments({ page: 1, pageSize: 25, q: "", status: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 

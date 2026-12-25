@@ -61,3 +61,38 @@ export type AfhubClientsPage = {
   hasMore: boolean;
   checkedAt: string;
 };
+
+// --- Canal paiements Afhub (API interne signée, lecture seule) ---
+// Même modèle que le canal utilisateurs : seul le serveur Mansa appelle
+// l'API interne Afhub, avec une signature Ed25519, après vérification du
+// rôle administrateur local. Aucune écriture n'existe sur ce canal.
+export type AfhubPaymentStatus = "pending" | "success" | "failed";
+export type AfhubPayment = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientEmail: string;
+  offerId: string;
+  offerName: string;
+  companyId: string;
+  companyName: string;
+  amount: number | null;
+  currency: string;
+  status: AfhubPaymentStatus | string;
+  billingCycle: string;
+  provider: string;
+  sasPayReference: string;
+  createdAt: string;
+  updatedAt: string;
+  confirmedAt: string | null;
+};
+export type AfhubPaymentsPage = {
+  state: "visible" | "not_configured" | "unavailable";
+  message: string;
+  items: AfhubPayment[];
+  page: number;
+  pageSize: number;
+  total: number | null;
+  hasMore: boolean;
+  checkedAt: string;
+};
