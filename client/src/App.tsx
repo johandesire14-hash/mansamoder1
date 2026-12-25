@@ -7,6 +7,8 @@ import { useAuth } from "./_core/hooks/useAuth";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Payments from "./pages/Payments";
+import Offers from "./pages/Offers";
+import Communities from "./pages/Communities";
 import Users from "./pages/Users";
 import Support from "./pages/Support";
 import ActivityLog from "./pages/ActivityLog";
@@ -26,7 +28,7 @@ function LoadingScreen() {
   );
 }
 
-function AccessGuard({ page = "dashboard" }: { page?: "dashboard" | "payments" | "users" | "support" | "activity" | "reports" | "businesses" | "verifications" | "settings" }) {
+function AccessGuard({ page = "dashboard" }: { page?: "dashboard" | "offers" | "communities" | "payments" | "users" | "support" | "activity" | "reports" | "businesses" | "verifications" | "settings" }) {
   const { user, loading } = useAuth();
 
   if (loading) return <LoadingScreen />;
@@ -44,6 +46,8 @@ function AccessGuard({ page = "dashboard" }: { page?: "dashboard" | "payments" |
     );
   }
 
+  if (page === "offers") return <Offers />;
+  if (page === "communities") return <Communities />;
   if (page === "payments") return <Payments />;
   if (page === "users") return <Users />;
   if (page === "support") return <Support />;
@@ -67,6 +71,12 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/dashboard">
         <AccessGuard page="dashboard" />
+      </Route>
+      <Route path="/offers">
+        <AccessGuard page="offers" />
+      </Route>
+      <Route path="/communities">
+        <AccessGuard page="communities" />
       </Route>
       <Route path="/payments">
         <AccessGuard page="payments" />

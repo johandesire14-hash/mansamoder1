@@ -6,8 +6,9 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { sdk } from "./_core/sdk";
-import { publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
+import { readAfhubSnapshot } from "./afhub";
 
 function secretsMatch(expected: string, received: string): boolean {
   const expectedBuffer = Buffer.from(expected);
@@ -18,6 +19,11 @@ function secretsMatch(expected: string, received: string): boolean {
 
 export const appRouter = router({
   system: systemRouter,
+  // Afhub clients are not Mansa operators: access uses the local Mansa
+  // administrator role resolved from the signed project session.
+  afhub: router({
+    snapshot: adminProcedure.query(() => readAfhubSnapshot()),
+  }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     login: publicProcedure
