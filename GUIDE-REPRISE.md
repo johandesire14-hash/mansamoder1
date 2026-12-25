@@ -43,6 +43,19 @@ Toutes les valeurs sont à ressaisir dans le nouvel environnement. Elles ne sont
 | `MANSAMOD_ADMIN_EMAIL` | Adresse e-mail de connexion de l'opérateur Mansa local | Décision du propriétaire |
 | `MANSAMOD_ADMIN_PASSWORD` | Mot de passe de l'opérateur Mansa local. Comparé côté serveur, jamais stocké dans le navigateur ni exposé au client | Décision du propriétaire |
 
+### Secrets du canal interne Afhub (rubrique Utilisateurs)
+
+La rubrique Utilisateurs lit les vrais profils clients Afhub via l'API interne signée du site principal (`GET /api/internal/v1/users`), appelée **uniquement depuis le serveur Mansa**. Quatre secrets serveur sont requis :
+
+| Variable | Utilité | Où la trouver |
+|---|---|---|
+| `AFHUB_INTERNAL_BASE_URL` | Adresse HTTPS du serveur Afhub joignable par le serveur Mansa (sans barre finale) | URL de déploiement du site principal Afhub |
+| `AFHUB_INTERNAL_KEY_ID` | Identifiant de la clé de signature du serveur Mansa (`mansa-moderation`) | Configuration interne convenue avec Afhub |
+| `AFHUB_INTERNAL_PRIVATE_KEY` | Clé privée Ed25519 du serveur Mansa. Elle signe chaque lecture. **Jamais exposée au navigateur, jamais dans GitHub** | Générée côté Mansa ; sa clé publique correspondante est enregistrée côté Afhub dans `AFHUB_INTERNAL_PUBLIC_KEYS` |
+| `AFHUB_INTERNAL_OPERATOR_ID` | Identifiant de l'opérateur Mansa dans le registre du personnel Afhub (`mansa-moderation-admin`), avec la permission `users.read` uniquement | Registre du personnel Afhub (`MANSA_STAFF_REGISTRY` côté Afhub) |
+
+Côté Afhub, la configuration symétrique requise est : `AFHUB_INTERNAL_PUBLIC_KEYS` (clé publique Mansa associée à l'identifiant ci-dessus) et une entrée `mansa-moderation-admin` active dans `MANSA_STAFF_REGISTRY` avec la seule permission `users.read`. Aucune permission d'écriture (`users.manage`) n'est accordée pour cette étape.
+
 ### Variables fournies automatiquement par Manus
 
 | Variable | Utilité |
@@ -67,12 +80,14 @@ Toutes les valeurs sont à ressaisir dans le nouvel environnement. Elles ne sont
 2. La saisir dans le nouvel environnement Manus, dans le secret `SUPABASE_PUBLISHABLE_KEY`, via le formulaire sécurisé.
 3. Vérifier en lecture seule que le serveur de modération voit les mêmes tables que le site principal : `offers`, `communities`, `profiles`, `payments`, `private_messages`. Au dernier contrôle : 6 offres et 2 communautés visibles. Zéro ligne visible sur les autres tables ne prouve pas qu'elles sont vides : les règles d'accès Supabase peuvent masquer leur contenu à la clé publique.
 4. Le code de lecture est dans `server/afhub.ts` : URL Supabase fixe, liste de tables autorisée (`AFHUB_TABLES`), refus explicite de toute clé non publique, lecture des lignes via l'API REST Supabase, borne de taille de réponse. La procédure tRPC `afhub.snapshot` est protégée par le rôle `admin` local Mansa.
-5. **Table des rôles `user_roles`** : elle appartient à la base Supabase partagée et au site principal (script versionné dans `projet-001` : `CREER-LISTE-ROLES.sql`). Elle existe déjà dans Supabase. Cette application de modération ne la crée pas et ne l'écrit pas ; ne pas la recréer ici.
+5. **Rubrique Utilisateurs (vrais profils clients)** : elle ne passe plus par la table `profiles` en accès public (qui ne retourne aucune ligne avec la clé publique). Le serveur Mansa (`server/afhubUsers.ts`) appelle l'API interne signée Afhub en lecture seule, après vérification du rôle `admin` local (`adminProcedure`). Recherche, pagination et détail sont effectués côté serveur Afhub. Le navigateur Mansa n'a aucun accès direct à Afhub ni à Supabase pour les profils.
+6. **Table des rôles `user_roles`** : elle appartient à la base Supabase partagée et au site principal (script versionné dans `projet-001` : `CREER-LISTE-ROLES.sql`). Elle existe déjà dans Supabase. Cette application de modération ne la crée pas et ne l'écrit pas ; ne pas la recréer ici.
 
 ## 5. Architecture et connexion avec Afhub
 
 - **Client** (`client/`) : React + Vite + Tailwind. Pages : Dashboard, Signalements, Utilisateurs, Vérifications, Paiements, Entreprises, Abonnements, Statistiques, Journal d'activité, Support, Paramètres, Connexion. Les écrans Dashboard, Utilisateurs, Paiements, Entreprises, Communautés et Offres affichent les vraies données Afhub lues côté serveur ; les autres écrans restent en mode démonstration locale (voir `TODO.md`).
-- **Serveur** (`server/`) : Express + tRPC. `server/_core/` gère la session et les procédures (`adminProcedure` pour les écrans protégés). `server/afhub.ts` lit les tables Afhub en lecture seule avec la clé publique. `server/routers.ts` expose `afhub.snapshot` (protégée, rôle `admin` local requis).
+- **Client** (`client/`) : React + Vite + Tailwind. Pages : Dashboard, Signalements, Utilisateurs, Vérifications, Paiements, Entreprises, Abonnements, Statistiques, Journal d'activité, Support, Paramètres, Connexion. Les écrans Dashboard, Paiements, Entreprises, Communautés et Offres affichent les vraies données Afhub lues côté serveur en accès public ; la rubrique Utilisateurs affiche les vrais profils clients via le canal interne signé. Les autres écrans restent en mode démonstration locale (voir `TODO.md`).
+- **Serveur** (`server/`) : Express + tRPC. `server/_core/` gère la session et les procédures (`adminProcedure` pour les écrans protégés). `server/afhub.ts` lit les tables Afhub en lecture seule avec la clé publique. `server/afhubUsers.ts` appelle l'API interne Afhub avec signature Ed25519 (lecture seule, aucun secret côté navigateur). `server/routers.ts` expose `afhub.snapshot` et `afhub.users` (protégées, rôle `admin` local requis à chaque appel).
 - **Base propre** (`drizzle/`) : MySQL Drizzle pour les utilisateurs opérateurs et leurs rôles locaux. Aucun lien de base de données avec Supabase : la connexion Afhub passe uniquement par l'API REST Supabase en lecture.
 - **Séparation des comptes** : les opérateurs Mansa sont des comptes internes à cette application. Les clients Afhub restent dans Supabase. Les deux mondes ne se mélangent jamais.
 
@@ -99,3 +114,6 @@ Toutes les valeurs sont à ressaisir dans le nouvel environnement. Elles ne sont
 3. Conserver la séparation des comptes clients Afhub et opérateurs Mansa.
 4. Garder le branchement Afhub en lecture seule tant que le propriétaire n'a pas explicitement autorisé des actions d'écriture.
 5. Pousser chaque modification terminée sur GitHub (`main`), pour que le travail survive à tout changement d'agent ou de compte Manus.
+- Branchement Afhub en **lecture seule** : les écrans Dashboard, Paiements, Entreprises, Communautés et Offres affichent les vraies données Supabase partagées (commit `00dfc9e`).
+- **Rubrique Utilisateurs branchée sur les vrais profils clients Afhub** : recherche serveur, pagination et consultation du détail, via l'API interne signée Afhub appelée uniquement depuis le serveur Mansa, après vérification du rôle administrateur local. Aucune donnée fictive. Aucune action de modification, suspension ou suppression n'existe sur cette rubrique. Tests verts, dont la vérification de la signature et des refus d'accès.
+- **Configuration du canal interne à finaliser dans les environnements** : saisir les quatre secrets `AFHUB_INTERNAL_*` côté Mansa, et côté Afhub la clé publique correspondante plus l'opérateur `mansa-moderation-admin` (`users.read`). Tant que ce n'est pas fait, la rubrique Utilisateurs affiche un message « canal non configuré » et aucune donnée fictive.
