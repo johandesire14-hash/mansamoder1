@@ -18,6 +18,9 @@ type UsersOptions = {
   pageSize: number;
   query?: string;
   fetcher?: typeof fetch;
+  // Phase A: individual Afhub operator identity of the signed-in Mansa admin.
+  // Empty means "no individual operator linked yet".
+  operatorId?: string | null;
 };
 
 function notConfigured(message: string): AfhubClientsPage {
@@ -90,7 +93,21 @@ export async function readAfhubClients(options: UsersOptions): Promise<AfhubClie
   const baseUrl = ENV.afhubInternalBaseUrl;
   const keyId = ENV.afhubInternalKeyId;
   const privateKeyPem = ENV.afhubInternalPrivateKey;
-  const operatorId = ENV.afhubInternalOperatorId;
+  // Phase A identity resolution: prefer the caller's individual operator id;
+  // fall back to the generic configured operator only when the temporary
+  // fallback is explicitly enabled (each fallback use is logged, no secret).
+  const individualOperatorId = (options.operatorId ?? "").trim();
+  let operatorId = individualOperatorId;
+  if (!operatorId) {
+    if (ENV.afhubGenericOperatorFallback) {
+      operatorId = ENV.afhubInternalOperatorId;
+      console.warn("[AfhubUsers] Generic operator fallback used (temporary Phase A transition).");
+    } else {
+      return notConfigured(
+        "Aucun opérateur Afhub individuel n’est lié à ce compte Mansa et le repli générique temporaire est désactivé.",
+      );
+    }
+  }
   if (!baseUrl || !keyId || !privateKeyPem || !operatorId) {
     return notConfigured(
       "Le canal interne Afhub n’est pas configuré dans cet environnement Mansa. Les secrets du serveur sont requis.",
@@ -119,7 +136,10 @@ export async function readAfhubClients(options: UsersOptions): Promise<AfhubClie
   const timestamp = String(Math.floor(Date.now() / 1000));
   const nonce = randomUUID();
   const bodyHash = createHash("sha256").update("").digest("hex");
-  const message = ["GET", url.pathname, canonicalQuery(url), bodyHash, timestamp, nonce, keyId].join("\n");
+  // Phase B v2 : préfixe de domaine "v2" et opérateur inclus dans le message
+  // signé. Afhub reconstruit le même message depuis l'en-tête reçu : toute
+  // modification de X-Operator-Id après signature est donc détectée (401).
+  const message = ["v2", "GET", url.pathname, canonicalQuery(url), bodyHash, timestamp, nonce, keyId, operatorId].join("\n");
   let signature: string;
   try {
     signature = sign(null, Buffer.from(message), privateKey).toString("base64url");
@@ -135,6 +155,7 @@ export async function readAfhubClients(options: UsersOptions): Promise<AfhubClie
         "X-Internal-Timestamp": timestamp,
         "X-Internal-Nonce": nonce,
         "X-Internal-Signature": signature,
+        "X-Internal-Signature-Version": "2",
         "X-Operator-Id": operatorId,
         Accept: "application/json",
       },

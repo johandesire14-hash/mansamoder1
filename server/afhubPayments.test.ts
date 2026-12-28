@@ -9,6 +9,7 @@ const ENV_KEYS = [
   "AFHUB_INTERNAL_KEY_ID",
   "AFHUB_INTERNAL_PRIVATE_KEY",
   "AFHUB_INTERNAL_OPERATOR_ID",
+  "AFHUB_GENERIC_OPERATOR_FALLBACK",
 ] as const;
 
 function configureChannel() {
@@ -19,6 +20,9 @@ function configureChannel() {
     format: "pem",
   }) as string;
   process.env.AFHUB_INTERNAL_OPERATOR_ID = "mansa-moderation-admin";
+  // Phase A: these fixtures exercise the temporary generic-operator fallback
+  // explicitly (no individual operator is passed to the reader).
+  process.env.AFHUB_GENERIC_OPERATOR_FALLBACK = "true";
 }
 
 function fakeResponse(status: number, body: unknown) {
@@ -37,12 +41,15 @@ function verifySignature(input: unknown, init?: RequestInit) {
   const timestamp = headers.get("x-internal-timestamp") ?? "";
   const nonce = headers.get("x-internal-nonce") ?? "";
   const signature = headers.get("x-internal-signature") ?? "";
+  const operatorId = headers.get("x-operator-id") ?? "";
+  // Phase B v2 : version + opérateur font partie du message signé.
+  expect(headers.get("x-internal-signature-version")).toBe("2");
   const canonicalQuery = [...url.searchParams.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
     .join("&");
   const bodyHash = createHash("sha256").update("").digest("hex");
-  const message = ["GET", url.pathname, canonicalQuery, bodyHash, timestamp, nonce, keyId].join("\n");
+  const message = ["v2", "GET", url.pathname, canonicalQuery, bodyHash, timestamp, nonce, keyId, operatorId].join("\n");
   return verify(null, Buffer.from(message), publicKey, Buffer.from(signature, "base64url"));
 }
 

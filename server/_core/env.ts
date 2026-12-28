@@ -30,4 +30,30 @@ export const ENV = {
   get afhubInternalKeyId() { return (process.env.AFHUB_INTERNAL_KEY_ID ?? "").trim(); },
   get afhubInternalPrivateKey() { return normalizePemPrivateKey(process.env.AFHUB_INTERNAL_PRIVATE_KEY ?? ""); },
   get afhubInternalOperatorId() { return (process.env.AFHUB_INTERNAL_OPERATOR_ID ?? "").trim(); },
+  // Phase A: authentication mode. "legacy" keeps the single env-configured
+  // administrator as a temporary rollback net; "individual" authenticates
+  // per-account against the database. The global session generation stored
+  // in the database (server/authState.ts) is incremented at startup whenever
+  // this desired mode differs from the stored one, so tokens from a previous
+  // mode can never become valid again.
+  get authMode(): "legacy" | "individual" {
+    return (process.env.AUTH_MODE ?? "").trim().toLowerCase() === "individual" ? "individual" : "legacy";
+  },
+  // Phase A: explicit allow-list of trusted origins (full origins:
+  // scheme + host + port) for CSRF origin checks on authenticated mutations.
+  // Comma-separated. Empty means no origin is trusted (fail closed).
+  get trustedOrigins(): string[] {
+    return (process.env.MANSA_TRUSTED_ORIGINS ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+  },
+  // Phase A (temporary transition only): when true, Mansa server calls to
+  // Afhub may fall back to the generic operator configured above for accounts
+  // without an individual afhubOperatorId. Each fallback use is logged.
+  // Intended to be switched off by a separate decision once every active
+  // administrator is linked to an individual Afhub operator.
+  get afhubGenericOperatorFallback(): boolean {
+    return (process.env.AFHUB_GENERIC_OPERATOR_FALLBACK ?? "").trim() === "true";
+  },
 };

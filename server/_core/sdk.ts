@@ -6,6 +6,8 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { getValidSessionState, type AuthMode } from "../authState";
+import { SESSION_ACTIVITY_WRITE_INTERVAL_MS, SESSION_INACTIVITY_MS, SESSION_MAX_AGE_MS } from "@shared/const";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,
@@ -22,6 +24,11 @@ export type SessionPayload = {
   openId: string;
   appId: string;
   name: string;
+  // Phase A: signed claims. mode/gen are mandatory on every new token;
+  // sv is the per-account sessionVersion (individual mode).
+  mode?: AuthMode;
+  gen?: number;
+  sv?: number;
 };
 
 const EXCHANGE_TOKEN_PATH = `/webdev.v1.WebDevAuthPublicService/ExchangeToken`;
@@ -166,15 +173,20 @@ class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string } = {}
+    options: { expiresInMs?: number; name?: string; sessionVersion?: number } = {}
   ): Promise<string> {
+    const state = await getValidSessionState();
+    if (!state) throw new Error("Auth session state is unavailable");
     return this.signSession(
       {
         openId,
         appId: ENV.appId,
         name: options.name || "",
+        mode: state.authMode,
+        gen: state.sessionGeneration,
+        sv: options.sessionVersion ?? 1,
       },
-      options
+      { expiresInMs: options.expiresInMs ?? SESSION_MAX_AGE_MS }
     );
   }
 
@@ -183,15 +195,23 @@ class SDKServer {
     options: { expiresInMs?: number } = {}
   ): Promise<string> {
     const issuedAt = Date.now();
-    const expiresInMs = options.expiresInMs ?? ONE_YEAR_MS;
+    // Phase A hard cap: no session may exceed the 8-hour absolute lifetime,
+    // whatever the caller asks for (the former one-year lifetime is gone).
+    const requested = options.expiresInMs ?? SESSION_MAX_AGE_MS;
+    const expiresInMs = Math.min(Math.max(requested, 1), SESSION_MAX_AGE_MS);
     const expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1000);
     const secretKey = this.getSessionSecret();
 
-    return new SignJWT({
+    const claims: Record<string, unknown> = {
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
-    })
+    };
+    if (payload.mode !== undefined) claims.mode = payload.mode;
+    if (payload.gen !== undefined) claims.gen = payload.gen;
+    if (payload.sv !== undefined) claims.sv = payload.sv;
+
+    return new SignJWT(claims)
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setExpirationTime(expirationSeconds)
       .sign(secretKey);
@@ -199,7 +219,7 @@ class SDKServer {
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<SessionPayload | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -210,7 +230,7 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
+      const { openId, appId, name, mode, gen, sv } = payload as Record<string, unknown>;
 
       if (
         !isNonEmptyString(openId) ||
@@ -221,11 +241,15 @@ class SDKServer {
         return null;
       }
 
-      return {
+      const result: SessionPayload = {
         openId,
         appId,
         name,
       };
+      if (mode === "legacy" || mode === "individual") result.mode = mode;
+      if (typeof gen === "number" && Number.isInteger(gen) && gen > 0) result.gen = gen;
+      if (typeof sv === "number" && Number.isInteger(sv) && sv > 0) result.sv = sv;
+      return result;
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
       return null;
@@ -317,10 +341,39 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    // --- Phase A: global generation + per-account checks (fail closed) ---
+    // Tokens without mode/gen (minted before Phase A, e.g. legacy one-year
+    // tokens) are rejected: they carry no generation, so they can never be
+    // matched against the current valid generation.
+    const state = await getValidSessionState();
+    if (!state) throw ForbiddenError("Invalid session cookie");
+    if (session.mode !== state.authMode || session.gen !== state.sessionGeneration) {
+      throw ForbiddenError("Invalid session cookie");
+    }
+
+    if (state.authMode === "individual") {
+      if (user.status !== "active") throw ForbiddenError("Account disabled");
+      if (session.sv === undefined || session.sv !== user.sessionVersion) {
+        throw ForbiddenError("Session revoked");
+      }
+      const nowMs = Date.now();
+      const lastSeenMs = user.lastSeenAt ? new Date(user.lastSeenAt).getTime() : NaN;
+      if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs > SESSION_INACTIVITY_MS) {
+        throw ForbiddenError("Session expired due to inactivity");
+      }
+      if (nowMs - lastSeenMs >= SESSION_ACTIVITY_WRITE_INTERVAL_MS) {
+        await db.touchUserActivity(user.id, signedInAt);
+        user = { ...user, lastSeenAt: signedInAt };
+      }
+    } else {
+      // Legacy rollback mode: 8 h absolute cap is already enforced by the
+      // token expiry; no inactivity limit and no per-account version here,
+      // so a rollback stays usable while older generations stay invalid.
+      await db.upsertUser({
+        openId: user.openId,
+        lastSignedIn: signedInAt,
+      });
+    }
 
     return user;
   }
@@ -343,6 +396,15 @@ function buildCronUser(
     openId: userInfo.openId,
     name: userInfo.name || "Manus Scheduled Task",
     email: null,
+    emailNormalized: null,
+    passwordHash: null,
+    status: "active",
+    afhubOperatorId: null,
+    sessionVersion: 1,
+    lastSeenAt: now,
+    failedLoginCount: 0,
+    lockedUntil: null,
+    passwordUpdatedAt: null,
     loginMethod: null,
     role: "user",
     createdAt: now,

@@ -80,6 +80,17 @@ function operator(role: "user" | "admin"): NonNullable<TrpcContext["user"]> {
     openId: "mansa-operator-fixture",
     name: "Opérateur de test",
     email: "operator@example.test",
+    emailNormalized: "operator@example.test",
+    passwordHash: null,
+    status: "active",
+    afhubOperatorId: null,
+    afhubOperatorLinkedAt: null,
+    afhubOperatorLinkedBy: null,
+    sessionVersion: 1,
+    lastSeenAt: null,
+    failedLoginCount: 0,
+    lockedUntil: null,
+    passwordUpdatedAt: null,
     loginMethod: "email",
     role,
     createdAt: date,
@@ -506,12 +517,22 @@ describe("readAfhubSnapshot — counts, pagination and error states", () => {
 });
 
 describe("afhub.snapshot — Mansa administrator authorization through real tRPC callers", () => {
-  it("exposes only read queries and no Afhub mutation or client-selectable table procedure", () => {
+  it("exposes only read queries toward Afhub, plus the Phase B Mansa-internal operator-linking mutation", () => {
     const procedures = Object.entries(appRouter._def.procedures)
       .filter(([path]) => path.startsWith("afhub."));
-    expect(procedures.map(([path]) => path).sort()).toEqual(["afhub.payments", "afhub.snapshot", "afhub.users"]);
+    expect(procedures.map(([path]) => path).sort()).toEqual([
+      "afhub.linkOperator",
+      "afhub.payments",
+      "afhub.snapshot",
+      "afhub.users",
+    ]);
     for (const [, procedure] of procedures) {
-      expect(procedure).toHaveProperty("_def.type", "query");
+      // Phase B : linkOperator writes ONLY the Mansa users table (linking
+      // metadata). It never calls Afhub and exposes no Afhub mutation.
+      const expectedType = procedure === procedures.find(([path]) => path === "afhub.linkOperator")?.[1]
+        ? "mutation"
+        : "query";
+      expect(procedure).toHaveProperty("_def.type", expectedType);
     }
   });
 
@@ -592,6 +613,9 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
     vi.stubEnv("AFHUB_INTERNAL_KEY_ID", "mansa-moderation");
     vi.stubEnv("AFHUB_INTERNAL_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }) as string);
     vi.stubEnv("AFHUB_INTERNAL_OPERATOR_ID", "mansa-moderation-admin");
+    // Phase A: explicit temporary generic fallback (the test operator has no
+    // individual afhubOperatorId linked).
+    vi.stubEnv("AFHUB_GENERIC_OPERATOR_FALLBACK", "true");
     const fetcher = transport((_url, init) => {
       expect(init?.method).toBe("GET");
       const headers = new Headers(init?.headers as Record<string, string>);

@@ -4,6 +4,14 @@ export const AXIOS_TIMEOUT_MS = 30_000;
 export const UNAUTHED_ERR_MSG = 'Please login (10001)';
 export const NOT_ADMIN_ERR_MSG = 'You do not have required permission (10002)';
 
+// --- Phase A: individual administrator sessions ---
+// Absolute lifetime of a session token/cookie (both auth modes).
+export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+// Inactivity limit enforced server-side in individual mode only.
+export const SESSION_INACTIVITY_MS = 2 * 60 * 60 * 1000;
+// Minimum interval between lastSeenAt writes during authenticated requests.
+export const SESSION_ACTIVITY_WRITE_INTERVAL_MS = 60 * 1000;
+
 // One-time nonce cookie that binds an OAuth login to the browser that started
 // it. The `__Host-` prefix forces the cookie host-only (Secure, Path=/, no
 // Domain), so a sibling *.manus.space site cannot plant a matching value in a

@@ -7,13 +7,31 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { desiredAuthMode, reconcileAuthSessionState } from "../authState";
+import { trustedOriginsMiddleware } from "./trustedOrigins";
 
 async function startServer() {
+  // Phase A: reconcile the global session generation with AUTH_MODE before
+  // accepting any traffic (fail closed). A mode change increments the
+  // generation exactly once, transactionally; tokens from earlier
+  // generations can never become valid again. If the database is
+  // unavailable the server refuses to start rather than serving sessions
+  // with an unknown generation.
+  try {
+    const state = await reconcileAuthSessionState(desiredAuthMode());
+    console.log(`[Auth] Session state reconciled: mode=${state.authMode} generation=${state.sessionGeneration}`);
+  } catch (error) {
+    console.error("[Auth] Startup reconciliation failed; refusing to serve authenticated traffic.", error instanceof Error ? error.message : "unknown error");
+    process.exit(1);
+  }
+
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // Phase A: strict origin control for authenticated mutations (CSRF).
+  app.use(trustedOriginsMiddleware);
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
