@@ -29,6 +29,10 @@
       "title": "Paiements — Mansa Hub"
     },
     {
+      "path": "/finances",
+      "title": "Finances — Mansa Hub"
+    },
+    {
       "path": "/businesses",
       "title": "Entreprises référencées — Mansa Hub"
     },
