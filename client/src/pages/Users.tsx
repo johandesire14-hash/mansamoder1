@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import MansaShell from "@/components/MansaShell";
+import ResponsiveDetailSheet from "@/components/ResponsiveDetailSheet";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -115,6 +116,7 @@ export default function Users() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   // Recherche serveur différée : la requête part vers le serveur Mansa, qui
   // appelle l'API interne Afhub. Le navigateur n'accède jamais à Afhub.
@@ -273,7 +275,7 @@ export default function Users() {
               </section>
 
               {items.length ? (
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
+                <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
                   <section className="min-w-0 rounded-2xl bg-white p-3 shadow-sm sm:p-5">
                     <div className="overflow-x-auto rounded-xl border border-[#e5e9ed]">
                       <table className="w-full min-w-[640px] text-left text-sm">
@@ -315,7 +317,10 @@ export default function Users() {
                                   <span className="min-w-0">
                                     <button
                                       type="button"
-                                      onClick={() => setSelectedId(item.id)}
+                                      onClick={() => {
+                                        setSelectedId(item.id);
+                                        setDetailOpen(true);
+                                      }}
                                       aria-pressed={selected?.id === item.id}
                                       aria-label={`Consulter le profil de ${item.name}`}
                                       className="block w-full break-words rounded-md text-left font-semibold text-[#17683d] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#228353]"
@@ -393,7 +398,20 @@ export default function Users() {
                       </div>
                     </nav>
                   </section>
-                  {selected && <ProfileDetails profile={selected} />}
+                  {selected && (
+                    <div className="hidden md:block">
+                      <ProfileDetails profile={selected} />
+                    </div>
+                  )}
+                  {selected && (
+                    <ResponsiveDetailSheet
+                      open={detailOpen}
+                      onClose={() => setDetailOpen(false)}
+                      ariaLabel="Détail du profil client Afhub"
+                    >
+                      <ProfileDetails profile={selected} />
+                    </ResponsiveDetailSheet>
+                  )}
                 </div>
               ) : (
                 <div

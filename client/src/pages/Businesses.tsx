@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Building2, Search } from "lucide-react";
 import MansaShell from "@/components/MansaShell";
+import ResponsiveDetailSheet from "@/components/ResponsiveDetailSheet";
 import { useAfhubSnapshot } from "@/hooks/useAfhubSnapshot";
 import { NoSnapshot, ResourceEmpty } from "@/components/afhub/AfhubStatus";
 import { AfhubRowsTable } from "@/components/afhub/AfhubResourcePage";
@@ -11,10 +12,39 @@ import {
   matchesAfhubSearch,
 } from "@/lib/afhub";
 
+type BusinessGroup = ReturnType<typeof groupVisibleBusinesses>[number];
+
+function BusinessDetails({ selected }: { selected: BusinessGroup }) {
+  return (
+    <section
+      aria-label="Offres de la référence sélectionnée"
+      className="min-w-0 rounded-2xl bg-white p-5 shadow-sm"
+    >
+      <p className="text-xs font-semibold uppercase tracking-wider text-[#637083]">
+        Référence sélectionnée
+      </p>
+      <h2 className="mt-2 break-words text-xl font-bold">
+        {businessLabel(selected)}
+      </h2>
+      <p className="mb-5 mt-2 break-all text-sm text-[#637083]">
+        Identifiant : {selected.companyId || "non fourni"}
+      </p>
+      <AfhubRowsTable table="offers" rows={selected.offers} />
+      <Link
+        href="/offers"
+        className="mt-4 inline-block rounded-xl bg-[#f1f5f3] px-4 py-2.5 text-sm font-semibold text-[#17683d]"
+      >
+        Consulter les détails des offres
+      </Link>
+    </section>
+  );
+}
+
 export default function Businesses() {
   const query = useAfhubSnapshot();
   const [search, setSearch] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const resource = query.data?.resources.offers;
   const groups = groupVisibleBusinesses(resource?.rows ?? []);
   const normalizedSearch = search.trim().toLocaleLowerCase("fr");
@@ -73,7 +103,7 @@ export default function Businesses() {
                 </p>
               </section>
               {selected ? (
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)]">
+                <div className="grid items-start gap-5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)]">
                   <section
                     aria-label="Références entreprise"
                     className="rounded-2xl bg-white p-4 shadow-sm"
@@ -83,7 +113,10 @@ export default function Businesses() {
                         <li key={group.key}>
                           <button
                             type="button"
-                            onClick={() => setSelectedKey(group.key)}
+                            onClick={() => {
+                              setSelectedKey(group.key);
+                              setDetailOpen(true);
+                            }}
                             aria-pressed={selected.key === group.key}
                             className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${selected.key === group.key ? "border-[#b8dec8] bg-[#edf7f1]" : "border-[#e5e9ed] hover:bg-[#f7f9fa]"}`}
                           >
@@ -108,27 +141,16 @@ export default function Businesses() {
                       ))}
                     </ul>
                   </section>
-                  <section
-                    aria-label="Offres de la référence sélectionnée"
-                    className="min-w-0 rounded-2xl bg-white p-5 shadow-sm"
+                  <div className="hidden md:block">
+                    <BusinessDetails selected={selected} />
+                  </div>
+                  <ResponsiveDetailSheet
+                    open={detailOpen}
+                    onClose={() => setDetailOpen(false)}
+                    ariaLabel="Détail de l’entreprise"
                   >
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#637083]">
-                      Référence sélectionnée
-                    </p>
-                    <h2 className="mt-2 break-words text-xl font-bold">
-                      {businessLabel(selected)}
-                    </h2>
-                    <p className="mb-5 mt-2 break-all text-sm text-[#637083]">
-                      Identifiant : {selected.companyId || "non fourni"}
-                    </p>
-                    <AfhubRowsTable table="offers" rows={selected.offers} />
-                    <Link
-                      href="/offers"
-                      className="mt-4 inline-block rounded-xl bg-[#f1f5f3] px-4 py-2.5 text-sm font-semibold text-[#17683d]"
-                    >
-                      Consulter les détails des offres
-                    </Link>
-                  </section>
+                    <BusinessDetails selected={selected} />
+                  </ResponsiveDetailSheet>
                 </div>
               ) : (
                 <div

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, X } from "lucide-react";
 import MansaShell from "@/components/MansaShell";
+import ResponsiveDetailSheet from "@/components/ResponsiveDetailSheet";
 import { useAfhubSnapshot } from "@/hooks/useAfhubSnapshot";
 import { NoSnapshot, ResourceEmpty } from "./AfhubStatus";
 import {
@@ -228,6 +229,7 @@ export default function AfhubResourcePage({ table }: { table: AfhubTable }) {
   const query = useAfhubSnapshot();
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const resource = query.data?.resources[table];
   const rows =
     resource?.rows.filter(row => matchesAfhubSearch(row, search)) ?? [];
@@ -277,16 +279,32 @@ export default function AfhubResourcePage({ table }: { table: AfhubTable }) {
                 </div>
               </section>
               {rows.length ? (
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
+                <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
                   <section className="min-w-0 rounded-2xl bg-white p-3 shadow-sm sm:p-5">
                     <AfhubRowsTable
                       table={table}
                       rows={rows}
                       selectedId={selected?.id}
-                      onSelect={setSelectedId}
+                      onSelect={id => {
+                        setSelectedId(id);
+                        setDetailOpen(true);
+                      }}
                     />
                   </section>
-                  {selected && <AfhubRowDetails row={selected} table={table} />}
+                  {selected && (
+                    <div className="hidden md:block">
+                      <AfhubRowDetails row={selected} table={table} />
+                    </div>
+                  )}
+                  {selected && (
+                    <ResponsiveDetailSheet
+                      open={detailOpen}
+                      onClose={() => setDetailOpen(false)}
+                      ariaLabel={page.detailHeading}
+                    >
+                      <AfhubRowDetails row={selected} table={table} />
+                    </ResponsiveDetailSheet>
+                  )}
                 </div>
               ) : (
                 <div
