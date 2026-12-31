@@ -521,6 +521,7 @@ describe("afhub.snapshot — Mansa administrator authorization through real tRPC
     const procedures = Object.entries(appRouter._def.procedures)
       .filter(([path]) => path.startsWith("afhub."));
     expect(procedures.map(([path]) => path).sort()).toEqual([
+      "afhub.finances",
       "afhub.linkOperator",
       "afhub.payments",
       "afhub.snapshot",

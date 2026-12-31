@@ -21,6 +21,7 @@ import {
 import { readAfhubSnapshot } from "./afhub";
 import { readAfhubClients } from "./afhubUsers";
 import { readAfhubPayments } from "./afhubPayments";
+import { readAfhubFinances } from "./afhubFinances";
 
 // Phase A constants (brute-force protection). The IP window is shared across
 // instances through login_attempts; the per-account counter/lock lives on users.
@@ -165,6 +166,21 @@ export const appRouter = router({
         }),
       )
       .query(({ input, ctx }) => readAfhubPayments({ ...input, operatorId: ctx.user.afhubOperatorId })),
+    // Vraies finances Afhub (grand livre), lues côté serveur via l'API
+    // interne signée (permission finances.read requise côté Afhub).
+    // adminProcedure vérifie le rôle administrateur local Mansa à chaque appel.
+    // Lecture seule : aucune écriture financière n'existe sur cette procédure.
+    finances: adminProcedure
+      .input(
+        z.object({
+          page: z.number().int().min(1).max(10000).default(1),
+          pageSize: z.number().int().min(1).max(100).default(25),
+          from: z.string().trim().max(40).default(""),
+          to: z.string().trim().max(40).default(""),
+          currency: z.string().trim().max(8).default(""),
+        }),
+      )
+      .query(({ input, ctx }) => readAfhubFinances({ ...input, operatorId: ctx.user.afhubOperatorId })),
     // Phase B — liaison individuelle compte Mansa ↔ opérateur Afhub.
     // Admin uniquement. Le navigateur ne fournit JAMAIS l'identité utilisée
     // pour les appels Afhub (elle vient de la session serveur) ; cette

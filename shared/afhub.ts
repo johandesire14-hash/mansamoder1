@@ -96,3 +96,81 @@ export type AfhubPaymentsPage = {
   hasMore: boolean;
   checkedAt: string;
 };
+
+// --- Canal finances Afhub (API interne signée, lecture seule) ---
+// Afhub est l'unique source de vérité financière : tous les calculs sont
+// réalisés côté serveur Afhub (permission « finances.read »). Les montants
+// restent dans leur devise d'origine ; l'équivalent EUR de reporting est
+// null (« Donnée indisponible ») tant qu'aucune source de taux officielle
+// n'est configurée. Le navigateur Mansa ne parle jamais directement à
+// Afhub : seul le serveur Mansa appelle cette API, en lecture seule.
+export type AfhubFinanceCurrencySummary = {
+  currency: string;
+  grossSalesAmount: number;
+  salesCount: number;
+  afhubCommissionAmount: number;
+  affiliateCommissionAmount: number | null;
+  affiliateIncompleteCount: number;
+  creatorPendingAmount: number;
+  creatorAvailableAmount: number;
+  affiliatePendingAmount: number;
+  affiliateAvailableAmount: number;
+  incompleteEntryCount: number;
+  eurEquivalent: number | null;
+  eurRate: { rate: number; source: string; date: string } | null;
+};
+export type AfhubFinanceBeneficiary = {
+  id: string;
+  currency: string;
+  pendingAmount: number;
+  availableAmount: number;
+  dueAmount: number;
+  salesCount: number;
+  incompleteEntryCount: number;
+};
+export type AfhubFinanceTransaction = {
+  paymentId: string;
+  sasPayReference: string;
+  buyerId: string;
+  buyerName: string;
+  creatorId: string;
+  creatorName: string;
+  companyId: string;
+  offerId: string;
+  offerName: string;
+  affiliateId: string | null;
+  affiliateCode: string | null;
+  affiliateRatePercent: number | null;
+  grossAmount: number | null;
+  currency: string;
+  providerNetAmount: number | null;
+  providerFeeAmount: number | null;
+  providerFeeMode: string | null;
+  providerFeeStatus: "withheld" | "buyer_paid" | "net_equals_gross" | "unavailable" | "inconsistent";
+  afhubCommissionAmount: number | null;
+  affiliateCommissionAmount: number | null;
+  creatorShareAmount: number | null;
+  environment: string;
+  availabilityStatus: "incoming" | "available";
+  confirmedAt: string;
+  availableAt: string;
+};
+export type AfhubFinances = {
+  state: "visible" | "not_configured" | "unavailable";
+  message: string;
+  generatedAt: string | null;
+  environment: "production" | null;
+  period: { from: string | null; to: string | null };
+  currency: string | null;
+  currencies: AfhubFinanceCurrencySummary[];
+  creators: AfhubFinanceBeneficiary[];
+  affiliates: AfhubFinanceBeneficiary[];
+  transactions: {
+    items: AfhubFinanceTransaction[];
+    page: number;
+    pageSize: number;
+    total: number | null;
+    hasMore: boolean;
+  };
+  checkedAt: string;
+};
